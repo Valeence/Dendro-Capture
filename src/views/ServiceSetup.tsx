@@ -262,6 +262,7 @@ const DendroSetup = ({ ctrl, onConnected }: PanelProps) => {
   const { t } = useI18n();
   const { settings, device } = ctrl;
   const [code, setCode] = useState('');
+  const [address, setAddress] = useState(settings.apiBaseUrl);
   const [advanced, setAdvanced] = useState(false);
   const pairing = ctrl.busy === 'dendro-pair';
   if (device) {
@@ -289,7 +290,7 @@ const DendroSetup = ({ ctrl, onConnected }: PanelProps) => {
       </div>
       <Fold label={t('common.advanced')} open={advanced} onToggle={() => setAdvanced((value) => !value)}>
         <div className="dc-service__fields">
-          <Field label={t('dendro.apiUrl')} mono value={settings.apiBaseUrl} onChange={(event) => ctrl.updateSettings({ apiBaseUrl: event.target.value })} />
+          <Field label={t('dendro.apiUrl')} mono value={address} disabled={pairing} onChange={(event) => setAddress(event.target.value)} />
           <Field label={t('dendro.deviceName')} value={settings.deviceName} onChange={(event) => ctrl.updateSettings({ deviceName: event.target.value })} />
         </div>
       </Fold>
@@ -300,7 +301,8 @@ const DendroSetup = ({ ctrl, onConnected }: PanelProps) => {
           busy={pairing}
           disabled={!code.trim()}
           onClick={async () => {
-            if (await ctrl.pairDendro(code)) onConnected?.();
+            setCode('');
+            if (await ctrl.pairDendro(code, address)) onConnected?.();
           }}
         >
           {pairing ? t('dendro.pairing') : t('dendro.pair')}

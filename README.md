@@ -12,6 +12,12 @@ https://github.com/Valeence/Dendro-Capture
 
 Le dépôt est public. La version 1.21.1 en préparation permet le téléchargement sans compte GitHub. Avec la 1.21.0, connecte d’abord [GitHub CLI](https://cli.github.com/) avec `gh auth login`. Dendro vérifie la signature du fichier `dendro-capture-win-x64.dmod` qui correspond exactement au lanceur installé. Les sources Git ne sont jamais exécutées lors de l’ajout.
 
+## Envoyer des captures
+
+Dans la 1.21.1 en préparation, utilise l’adresse HTTPS finale de ton API Dendro Studios. Les redirections sont refusées. HTTP est réservé au développement sur la machine locale. Si ton serveur était accessible uniquement par HTTP à distance, active HTTPS puis associe de nouveau l’ordinateur. Les captures stockées localement restent disponibles.
+
+Capture utilise [FFmpeg 9.1 et ses sources](https://github.com/Valeence/Dendro-Capture/releases/tag/ffmpeg-9.1-win64-1) pour les traitements vidéo locaux.
+
 ## Développer
 
 Les vues React et le montage se trouvent dans `src/`. Le dossier `native/` contient la capture, les enregistrements, la médiathèque et les intégrations de partage. Les commandes Tauri sont enregistrées par `commands.rs`. L’OCR et FFmpeg sont assemblés dans ce module à la compilation.

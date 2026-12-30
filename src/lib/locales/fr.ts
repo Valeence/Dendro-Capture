@@ -328,6 +328,8 @@ export const fr: Messages = {
   'dendro.paired': 'Cet ordinateur est appairé',
   'dendro.apiUrl': "Adresse de l'API",
   'dendro.deviceName': "Nom de l'appareil",
+  'dendro.err.address': "Dans les options avancées, indiquez une adresse HTTPS sans identifiant ni paramètres. HTTP est réservé à cet ordinateur.",
+  'dendro.err.invalidUpload': "Le serveur a fourni des paramètres d’envoi incorrects.",
   'dendro.err.unreachable': "Dendro Studios est injoignable. Vérifiez votre connexion et l'adresse de l'API.",
   'dendro.err.repair': "Cet ordinateur n'est plus appairé. Appairez-le de nouveau pour envoyer.",
 

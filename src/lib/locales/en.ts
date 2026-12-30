@@ -337,6 +337,8 @@ export const en = {
   'dendro.paired': 'This computer is paired',
   'dendro.apiUrl': 'API address',
   'dendro.deviceName': 'Device name',
+  'dendro.err.address': 'In Advanced, enter an HTTPS address without credentials or query parameters. HTTP is for this computer only.',
+  'dendro.err.invalidUpload': 'The server returned invalid upload settings.',
   'dendro.err.unreachable': 'Dendro Studios could not be reached. Check your connection and the API address.',
   'dendro.err.repair': 'This computer is no longer paired. Pair it again to upload.',
 

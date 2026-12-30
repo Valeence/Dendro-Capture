@@ -28,12 +28,13 @@ import {
   VIDEO_FRAME_RATE,
 } from './lib/constants';
 import { translate } from './lib/i18n';
+import { apiEndpoint, hasPairedDevice, transferOptions, validChunkSize, webAddress } from './lib/endpoint';
 import { byNewest, CLEARED_UPLOAD_LINKS, toCaptureMeta, toLibraryItem } from './lib/library';
 import type { MessageKey } from './lib/locales/en';
 import { invoke, isTauri } from './lib/native';
 import { recognizeText } from './lib/ocr';
 import { previewSettings } from './lib/preview';
-import { hasPairedDevice, loadDeviceState, loadPendingQueue, loadSettings } from './lib/settings';
+import { loadDeviceState, loadPendingQueue, loadSettings } from './lib/settings';
 import type {
   CaptureFileInfo,
   CompressLevel,
@@ -144,8 +145,6 @@ const withoutDestination = (settings: Settings, service: UploadDestination): Set
   destination: settings.destination === service ? 'local' : settings.destination,
 });
 
-const apiBaseUrl = (settings: Settings): string => settings.apiBaseUrl.trim().replace(/\/+$/, '');
-
 /**
  * Where an upload reads its data from: the recording file for a video, the PNG data for an image. Data
  * that was not passed in is looked up in the backend's pending store.
@@ -165,7 +164,7 @@ const readUploadSource = async (
 
 export const useController = (onStartup: (on:boolean)=>void) => {
   const [settings, setSettings] = useState<Settings>(() => (isTauri ? loadSettings() : previewSettings(loadSettings())));
-  const [device, setDevice] = useState<DeviceState | null>(loadDeviceState);
+  const [device, setDevice] = useState<DeviceState | null>(() => loadDeviceState(settings.apiBaseUrl));
   const [googleDrive, setGoogleDrive] = useState<GoogleDriveStatus>({ configured: false, linked: false });
   const [discord, setDiscord] = useState<DiscordStatus>({ configured: false, paired: false });
   const [discordPairing, setDiscordPairing] = useState<DiscordPairingUi | null>(null);
@@ -623,11 +622,11 @@ export const useController = (onStartup: (on:boolean)=>void) => {
     }
   }, [notify, refreshDiscord, say, serviceName]);
 
-  const apiPost = useCallback(async <T,>(path: string, body: unknown, token?: string): Promise<T> => {
-    const base = apiBaseUrl(settingsRef.current);
+  const apiPost = useCallback(async <T,>(base: string, path: string, body: unknown, token?: string): Promise<T> => {
     let response: Response;
     try {
       response = await fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, {
+        ...transferOptions,
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify(body),
@@ -640,22 +639,29 @@ export const useController = (onStartup: (on:boolean)=>void) => {
     return data as T;
   }, [say]);
 
-  const pairDendro = useCallback(async (code: string): Promise<boolean> => {
+  const pairDendro = useCallback(async (code: string, address: string): Promise<boolean> => {
     if (!code.trim()) return false;
+    const base = apiEndpoint(address);
+    if (!base) {
+      notify('warn', say('dendro.err.address'));
+      return false;
+    }
     setBusyState('dendro-pair');
     try {
       const key = await invoke<{ publicKey: string }>('ensure_device_keypair');
       const platform = await invoke<string>('platform_label').catch(() => 'unknown');
-      const result = await apiPost<{ deviceId: string }>('/capture/devices/claim', {
+      const result = await apiPost<{ deviceId: string }>(base, '/capture/devices/claim', {
         code: code.trim(),
         publicKey: key.publicKey,
         name: settingsRef.current.deviceName,
         platform,
         appVersion: APP_VERSION,
       });
-      setDevice({ deviceId: result.deviceId, publicKey: key.publicKey });
-      deviceRef.current = { deviceId: result.deviceId, publicKey: key.publicKey };
-      updateSettings({ destination: 'dendroApi' });
+      const paired = { deviceId: result.deviceId, publicKey: key.publicKey, apiBaseUrl: base };
+      if (!hasPairedDevice(paired)) throw new Error(say('dendro.err.repair'));
+      setDevice(paired);
+      deviceRef.current = paired;
+      updateSettings({ destination: 'dendroApi', apiBaseUrl: base });
       notify('ok', say('msg.linked', { service: serviceName('dendroApi') }));
       return true;
     } catch (error) {
@@ -683,13 +689,19 @@ export const useController = (onStartup: (on:boolean)=>void) => {
       setDevice(null);
       throw new Error(say('dendro.err.repair'));
     }
-    const challenge = await apiPost<{ challengeId: string; challenge: string }>('/capture/auth/challenge', { deviceId: currentDevice.deviceId });
+    const base = currentDevice.apiBaseUrl;
+    const challenge = await apiPost<{ challengeId: string; challenge: string }>(base, '/capture/auth/challenge', { deviceId: currentDevice.deviceId });
+    if (typeof challenge.challengeId !== 'string' || !challenge.challengeId ||
+        typeof challenge.challenge !== 'string' || !challenge.challenge) {
+      throw new Error(say('dendro.err.invalidUpload'));
+    }
     const signature = await invoke<string>('sign_challenge', { challengeId: challenge.challengeId, challenge: challenge.challenge });
-    const { accessToken: token } = await apiPost<{ accessToken: string }>('/capture/auth/token', {
+    const { accessToken: token } = await apiPost<{ accessToken: string }>(base, '/capture/auth/token', {
       deviceId: currentDevice.deviceId,
       challengeId: challenge.challengeId,
       signature,
     });
+    if (typeof token !== 'string' || !token.trim()) throw new Error(say('dendro.err.invalidUpload'));
 
     const video = isVideo(capture);
     const source = await readUploadSource(capture, pngBase64);
@@ -708,7 +720,7 @@ export const useController = (onStartup: (on:boolean)=>void) => {
     const appName = capture.appName?.trim();
     const windowTitle = capture.windowTitle?.trim();
     const displayName = appName || windowTitle || 'Desktop';
-    const upload = await apiPost<{ uploadId: string; chunkSize: number }>('/capture/assets/uploads', {
+    const upload = await apiPost<{ uploadId: string; chunkSize?: number }>(base, '/capture/assets/uploads', {
       sourceName: captureSourceName(capture),
       expectedSize,
       mediaKind: capture.mediaKind,
@@ -732,8 +744,11 @@ export const useController = (onStartup: (on:boolean)=>void) => {
       tags: ['desktop', platform, ...[displayName, appName, windowTitle].filter((tag): tag is string => Boolean(tag))],
     }, token);
 
-    const base = apiBaseUrl(settingsRef.current);
-    const chunkSize = upload.chunkSize || CHUNK_SIZE;
+    const chunkSize = upload.chunkSize ?? CHUNK_SIZE;
+    if (!validChunkSize(chunkSize) || typeof upload.uploadId !== 'string' ||
+        !upload.uploadId || upload.uploadId === '.' || upload.uploadId === '..') {
+      throw new Error(say('dendro.err.invalidUpload'));
+    }
     for (let offset = 0, index = 0; offset < expectedSize; index += 1) {
       let chunk: Uint8Array;
       if (video) {
@@ -752,6 +767,7 @@ export const useController = (onStartup: (on:boolean)=>void) => {
       let response: Response;
       try {
         response = await fetch(`${base}/capture/assets/uploads/${encodeURIComponent(upload.uploadId)}/chunks/${index}`, {
+          ...transferOptions,
           method: 'PUT',
           headers: { 'Content-Type': 'application/octet-stream', Authorization: `Bearer ${token}` },
           body: chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer,
@@ -765,8 +781,8 @@ export const useController = (onStartup: (on:boolean)=>void) => {
       }
     }
     const sha256 = video ? await invoke<string>('sha256_capture_file', { path: filePath }) : await sha256Hex(bytes!);
-    const finalized = await apiPost<{ openUrl?: string }>(`/capture/assets/uploads/${encodeURIComponent(upload.uploadId)}/finalize`, { sha256 }, token);
-    return { assetUrl: finalized.openUrl };
+    const finalized = await apiPost<{ openUrl?: string }>(base, `/capture/assets/uploads/${encodeURIComponent(upload.uploadId)}/finalize`, { sha256 }, token);
+    return { assetUrl: webAddress(finalized.openUrl)?.href };
   }, [apiPost, say]);
 
   const uploadToDrive = useCallback(async (capture: PendingUpload, pngBase64?: string): Promise<Partial<CaptureMeta>> => {

@@ -164,6 +164,7 @@ export interface LibraryConfig {
 }
 
 export interface DeviceState {
+  apiBaseUrl: string;
   deviceId: string;
   publicKey: string;
 }

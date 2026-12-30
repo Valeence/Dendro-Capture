@@ -15,6 +15,7 @@ import {
 } from './constants';
 import type { Destination, DeviceState, Language, PendingUpload, Settings } from './types';
 import { clamp, loadJson, normalizedShortcut } from './util';
+import { apiEndpoint, pairedDevice } from './endpoint';
 
 const systemLanguage = (): Language =>
   typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('fr') ? 'fr' : 'en';
@@ -48,6 +49,10 @@ const defaultSettings = (): Settings => ({
 
 type Raw = Record<string, unknown>;
 
+// An invalid saved destination must not silently redirect to the default server.
+const savedEndpoint = (raw: Raw, base: Settings): string =>
+  raw.apiBaseUrl === undefined ? base.apiBaseUrl : apiEndpoint(raw.apiBaseUrl) ?? '';
+
 // Validators for persisted fields. A value of the wrong type is replaced by the fallback (an empty string
 // for `stringOrEmpty`). `nonEmptyString` also rejects blank strings.
 const nonEmptyString = (value: unknown, fallback: string): string =>
@@ -70,7 +75,7 @@ const fromLegacy = (raw: Raw, base: Settings): Settings => ({
   ...base,
   destination: destinationOf(raw.captureDestination, base.destination),
   keepLocalCopy: bool(raw.saveLocally, base.keepLocalCopy),
-  apiBaseUrl: nonEmptyString(raw.apiBaseUrl, base.apiBaseUrl),
+  apiBaseUrl: savedEndpoint(raw, base),
   deviceName: nonEmptyString(raw.deviceName, base.deviceName),
   areaShortcut: shortcut(raw.areaShortcut, base.areaShortcut),
   fullscreenShortcut: shortcut(raw.fullscreenShortcut, base.fullscreenShortcut),
@@ -108,7 +113,7 @@ export const loadSettings = (): Settings => {
     setupDone: bool(raw.setupDone, false),
     destination: destinationOf(raw.destination, base.destination),
     keepLocalCopy: bool(raw.keepLocalCopy, base.keepLocalCopy),
-    apiBaseUrl: nonEmptyString(raw.apiBaseUrl, base.apiBaseUrl),
+    apiBaseUrl: savedEndpoint(raw, base),
     deviceName: nonEmptyString(raw.deviceName, base.deviceName),
     areaShortcut: shortcut(raw.areaShortcut, base.areaShortcut),
     fullscreenShortcut: shortcut(raw.fullscreenShortcut, base.fullscreenShortcut),
@@ -131,16 +136,11 @@ export const loadSettings = (): Settings => {
   };
 };
 
-/** A device counts as paired only when both its id and its public key are present. */
-export const hasPairedDevice = (device: Partial<DeviceState> | null | undefined): device is DeviceState =>
-  Boolean(device?.deviceId?.trim() && device?.publicKey?.trim());
-
-/** Loads the Dendro Studios device pairing, removing an incomplete record from storage. */
-export const loadDeviceState = (): DeviceState | null => {
+export const loadDeviceState = (configured: string): DeviceState | null => {
   const raw = loadJson<Partial<DeviceState> | null>(DEVICE_KEY, null);
-  if (hasPairedDevice(raw)) return { deviceId: raw.deviceId.trim(), publicKey: raw.publicKey.trim() };
-  if (raw) localStorage.removeItem(DEVICE_KEY);
-  return null;
+  const paired = pairedDevice(raw, configured);
+  if (!paired && raw) localStorage.removeItem(DEVICE_KEY);
+  return paired;
 };
 
 /** Loads the upload retry queue, dropping malformed entries and normalizing enum fields. */
