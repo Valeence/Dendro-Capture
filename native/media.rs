@@ -148,7 +148,7 @@ fn ffmpeg_command(app: &AppHandle) -> Result<Command, String> {
     let ffmpeg = ffmpeg_binary(app)
         .ok_or_else(|| "FFmpeg was not found, so this compression is not available".to_string())?;
     let mut command = Command::new(ffmpeg);
-    command.args(["-hide_banner", "-v", "error", "-y"]);
+    command.args(["-hide_banner", "-v", "error", "-nostdin", "-y"]);
     hide_console_window(&mut command);
     Ok(command)
 }

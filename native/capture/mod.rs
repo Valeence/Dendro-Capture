@@ -3,7 +3,8 @@
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use image::{imageops, DynamicImage, ImageOutputFormat, RgbaImage};
-use screenshots::Screen;
+mod display;
+pub(crate) use display::Screen;
 use serde::{Deserialize, Serialize};
 use std::{
     io::Cursor,
@@ -264,7 +265,7 @@ pub(crate) async fn monitor_at_point(
             .iter()
             .find(|screen| screen.display_info.is_primary)
             .or(screens.first())
-            .copied()
+            .cloned()
             .ok_or_else(|| "No display was found".to_string())?,
     };
     Ok(CaptureMonitor::of(&screen, bounds))

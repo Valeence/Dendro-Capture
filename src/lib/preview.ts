@@ -71,8 +71,8 @@ export const previewInvoke = <T,>(command: string): Promise<T> => {
   switch (command) {
     case 'library_config':
       return Promise.resolve({
-        libraryDir: 'C:\\Users\\you\\Pictures\\DendroCapture',
-        defaultLibraryDir: 'C:\\Users\\you\\Pictures\\DendroCapture',
+        libraryDir: 'C:\\Exemples\\Pictures\\DendroCapture',
+        defaultLibraryDir: 'C:\\Exemples\\Pictures\\DendroCapture',
         isCustom: false,
       } as T);
     case 'library_list':

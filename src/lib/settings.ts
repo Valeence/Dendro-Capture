@@ -43,8 +43,6 @@ const defaultSettings = (): Settings => ({
   launchOnStartup: true,
   ocrEnabled: true,
   googleDriveClientId: '',
-  googleDriveClientSecret: '',
-  discordBotToken: '',
   discordPairingChannelId: '',
 });
 
@@ -91,8 +89,6 @@ const fromLegacy = (raw: Raw, base: Settings): Settings => ({
       ? raw.googleDriveOcrEnabled !== false || raw.discordOcrEnabled !== false
       : base.ocrEnabled,
   googleDriveClientId: stringOrEmpty(raw.googleDriveClientId),
-  googleDriveClientSecret: stringOrEmpty(raw.googleDriveClientSecret),
-  discordBotToken: stringOrEmpty(raw.discordBotToken),
   discordPairingChannelId: stringOrEmpty(raw.discordPairingChannelId),
 });
 
@@ -131,8 +127,6 @@ export const loadSettings = (): Settings => {
     launchOnStartup: bool(raw.launchOnStartup, base.launchOnStartup),
     ocrEnabled: bool(raw.ocrEnabled, base.ocrEnabled),
     googleDriveClientId: stringOrEmpty(raw.googleDriveClientId),
-    googleDriveClientSecret: stringOrEmpty(raw.googleDriveClientSecret),
-    discordBotToken: stringOrEmpty(raw.discordBotToken),
     discordPairingChannelId: stringOrEmpty(raw.discordPairingChannelId),
   };
 };

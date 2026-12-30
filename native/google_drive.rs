@@ -653,22 +653,10 @@ fn google_drive_ocr_description(payload: &GoogleDriveOcrUpdate, ocr_text: Option
     )
 }
 
-/// Reports whether Drive is configured and linked. `client_id` and `client_secret` are the values
-/// currently typed in settings, which may not be saved yet.
+/// Status queries never pass secrets to or from the WebView.
 #[tauri::command]
-pub(crate) async fn google_drive_status(
-    client_id: Option<String>,
-    client_secret: Option<String>,
-) -> Result<GoogleDriveStatus, String> {
+pub(crate) async fn google_drive_status() -> Result<GoogleDriveStatus, String> {
     let state = load_google_drive_state()?;
-    let input_has_client_id = client_id
-        .as_deref()
-        .and_then(|value| clean_google_client_id(value).ok())
-        .is_some();
-    let input_has_client_secret = client_secret
-        .as_deref()
-        .and_then(|value| clean_google_client_secret(value).ok())
-        .is_some();
     let stored_has_client_id = state
         .as_ref()
         .map(|value| clean_google_client_id(&value.client_id).is_ok())
@@ -677,14 +665,11 @@ pub(crate) async fn google_drive_status(
         .as_ref()
         .map(|value| clean_google_client_secret(&value.client_secret).is_ok())
         .unwrap_or(false);
-    let has_client_secret = input_has_client_secret || stored_has_client_secret;
-    let linked = state.is_some() && stored_has_client_id && stored_has_client_secret;
-    let configured = (input_has_client_id && input_has_client_secret)
-        || (stored_has_client_id && stored_has_client_secret);
+    let linked = stored_has_client_id && stored_has_client_secret;
     Ok(GoogleDriveStatus {
-        configured,
+        configured: linked,
         linked,
-        has_client_secret,
+        has_client_secret: stored_has_client_secret,
         client_id: state.as_ref().map(|value| value.client_id.clone()),
         email: state.as_ref().and_then(|value| value.email.clone()),
         folder_id: state.as_ref().map(|value| value.folder_id.clone()),

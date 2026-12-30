@@ -3,7 +3,7 @@
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use image::{imageops, RgbaImage};
-use screenshots::Screen;
+use crate::capture::Screen;
 use std::{
     collections::VecDeque,
     fs,

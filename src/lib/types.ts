@@ -42,8 +42,6 @@ export interface Settings {
   /** Run text recognition on image captures so their text is searchable. */
   ocrEnabled: boolean;
   googleDriveClientId: string;
-  googleDriveClientSecret: string;
-  discordBotToken: string;
   discordPairingChannelId: string;
 }
 

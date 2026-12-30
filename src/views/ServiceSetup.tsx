@@ -105,6 +105,7 @@ interface PanelProps {
 const GoogleDriveSetup = ({ ctrl, onConnected }: PanelProps) => {
   const { t } = useI18n();
   const { settings, googleDrive } = ctrl;
+  const [clientSecret, setClientSecret] = useState('');
   const linking = ctrl.busy === 'drive-link';
   if (googleDrive.linked) {
     return (
@@ -137,18 +138,19 @@ const GoogleDriveSetup = ({ ctrl, onConnected }: PanelProps) => {
           label={t('drive.clientSecret')}
           mono
           type="password"
-          value={settings.googleDriveClientSecret}
+          value={clientSecret}
           placeholder="GOCSPX-xxxxxxxxxxxxxxxx"
-          onChange={(event) => ctrl.updateSettings({ googleDriveClientSecret: event.target.value })}
+          onChange={(event) => setClientSecret(event.target.value)}
         />
       </div>
       <div className="dc-service__actions">
         <Button
           variant="primary"
           arrow={!linking}
-          disabled={!settings.googleDriveClientId.trim() || !settings.googleDriveClientSecret.trim()}
+          disabled={!settings.googleDriveClientId.trim() || !clientSecret.trim()}
           onClick={async () => {
-            if (await ctrl.linkGoogleDrive()) onConnected?.();
+            setClientSecret('');
+            if (await ctrl.linkGoogleDrive(clientSecret)) onConnected?.();
           }}
         >
           {linking ? t('drive.linkAgain') : t('drive.link')}
@@ -172,6 +174,7 @@ const GoogleDriveSetup = ({ ctrl, onConnected }: PanelProps) => {
 const DiscordSetup = ({ ctrl, onConnected }: PanelProps) => {
   const { t } = useI18n();
   const { settings, discord, discordPairing } = ctrl;
+  const [botToken, setBotToken] = useState('');
   const pairing = ctrl.busy === 'discord-pair';
   const channel = DISCORD_PAIRING_CHANNEL;
   if (discord.paired) {
@@ -199,8 +202,8 @@ const DiscordSetup = ({ ctrl, onConnected }: PanelProps) => {
           label={t('discord.token')}
           mono
           type="password"
-          value={settings.discordBotToken}
-          onChange={(event) => ctrl.updateSettings({ discordBotToken: event.target.value })}
+          value={botToken}
+          onChange={(event) => setBotToken(event.target.value)}
         />
         <Field
           label={`${t('discord.channelId')} (${t('common.optional')})`}
@@ -240,9 +243,10 @@ const DiscordSetup = ({ ctrl, onConnected }: PanelProps) => {
           <Button
             variant="primary"
             arrow
-            disabled={!settings.discordBotToken.trim()}
+            disabled={!botToken.trim()}
             onClick={async () => {
-              if (await ctrl.pairDiscord()) onConnected?.();
+              setBotToken('');
+              if (await ctrl.pairDiscord(botToken)) onConnected?.();
             }}
           >
             {t('discord.pair')}

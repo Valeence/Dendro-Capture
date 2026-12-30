@@ -28,12 +28,12 @@ fn keyring_entry(key: &str) -> Result<Entry, String> {
     Entry::new(KEYRING_SERVICE, key).map_err(err)
 }
 
-/// Reads the JSON value stored under `key`. Returns `None` when the store has no readable entry,
-/// and an error when the entry does not hold valid JSON.
+/// Only a missing entry means the account is unconfigured.
 pub(crate) fn load_json<T: DeserializeOwned>(key: &str) -> Result<Option<T>, String> {
     match keyring_entry(key)?.get_password() {
         Ok(raw) => serde_json::from_str::<T>(&raw).map(Some).map_err(err),
-        Err(_) => Ok(None),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(error) => Err(err(error)),
     }
 }
 
@@ -47,26 +47,24 @@ pub(crate) fn save_json<T: Serialize>(key: &str, value: &T) -> Result<(), String
 pub(crate) fn delete(key: &str) -> Result<(), String> {
     match keyring_entry(key)?.delete_credential() {
         Ok(()) => Ok(()),
-        Err(error) => {
-            let message = error.to_string();
-            if message.to_ascii_lowercase().contains("no entry") {
-                Ok(())
-            } else {
-                Err(message)
-            }
-        }
+        Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(err(error)),
     }
 }
 
 /// Loads the device's Ed25519 signing key, generating and storing one on first use.
 fn load_or_create_signing_key() -> Result<SigningKey, String> {
     let entry = keyring_entry(KEYRING_DEVICE_KEY)?;
-    if let Ok(encoded) = entry.get_password() {
-        let bytes = BASE64.decode(encoded).map_err(err)?;
-        let key_bytes: [u8; 32] = bytes
-            .try_into()
-            .map_err(|_| "Stored Dendro App key has an invalid length".to_string())?;
-        return Ok(SigningKey::from_bytes(&key_bytes));
+    match entry.get_password() {
+        Ok(encoded) => {
+            let bytes = BASE64.decode(encoded).map_err(err)?;
+            let key_bytes: [u8; 32] = bytes
+                .try_into()
+                .map_err(|_| "Stored Dendro App key has an invalid length".to_string())?;
+            return Ok(SigningKey::from_bytes(&key_bytes));
+        }
+        Err(keyring::Error::NoEntry) => {}
+        Err(error) => return Err(err(error)),
     }
 
     let mut rng = OsRng;

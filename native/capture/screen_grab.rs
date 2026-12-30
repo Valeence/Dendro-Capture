@@ -5,7 +5,7 @@
 //! display such an app owns.
 
 use image::{imageops, RgbaImage};
-use screenshots::Screen;
+use super::Screen;
 use windows_capture::d3d11::StagingTexture;
 use windows_capture::dxgi_duplication_api::{DxgiDuplicationApi, Error as DuplicationError};
 use windows_capture::monitor::Monitor;
@@ -55,10 +55,8 @@ fn image_is_black(image: &RgbaImage) -> bool {
 /// not need to know which path produced their image.
 fn gdi_capture_size(screen: &Screen) -> (u32, u32) {
     let info = screen.display_info;
-    (
-        ((info.width as f32) * info.scale_factor) as u32,
-        ((info.height as f32) * info.scale_factor) as u32,
-    )
+    // The DPI factor is for UI metadata only. XCap returns physical pixels.
+    (info.width, info.height)
 }
 
 /// Grabs a display through DXGI Desktop Duplication.

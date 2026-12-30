@@ -520,18 +520,13 @@ fn discord_content_with_ocr(header: &str, ocr_text: &str) -> String {
     )
 }
 
-/// Reports the pairing state. `bot_token` is the token currently typed in settings, which may not
-/// be saved yet.
+/// Read the pairing state from the OS credential store.
 #[tauri::command]
-pub(crate) async fn discord_status(bot_token: Option<String>) -> Result<DiscordStatus, String> {
+pub(crate) async fn discord_status() -> Result<DiscordStatus, String> {
     let state = load_discord_state()?;
-    let input_has_token = bot_token
-        .as_deref()
-        .and_then(|value| clean_discord_bot_token(value).ok())
-        .is_some();
     let paired = state.is_some();
     Ok(DiscordStatus {
-        configured: input_has_token || paired,
+        configured: paired,
         paired,
         bot_username: state
             .as_ref()
@@ -786,17 +781,11 @@ pub(crate) async fn discord_unlink() -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn discord_send_capture(
     app: AppHandle,
-    bot_token: Option<String>,
     payload: DiscordSendCapture,
 ) -> Result<DiscordSendResult, String> {
     let state =
         load_discord_state()?.ok_or_else(|| "Pair Discord before sending captures".to_string())?;
-    // The token in settings takes precedence over the stored one, so a token reset in the Developer
-    // Portal works without pairing again.
-    let token = bot_token
-        .as_deref()
-        .and_then(|value| clean_discord_bot_token(value).ok())
-        .unwrap_or_else(|| state.bot_token.clone());
+    let token = clean_discord_bot_token(&state.bot_token)?;
     let client = reqwest::Client::new();
     let media_kind = normalized_media_kind(payload.media_kind.as_deref());
     let mime_type = payload
@@ -899,15 +888,11 @@ pub(crate) async fn discord_send_capture(
 /// Replaces the text of a sent capture message with the OCR result.
 #[tauri::command]
 pub(crate) async fn discord_update_capture_ocr(
-    bot_token: Option<String>,
     payload: DiscordOcrUpdate,
 ) -> Result<DiscordOcrUpdateResult, String> {
     let state = load_discord_state()?
         .ok_or_else(|| "Pair Discord before updating capture messages".to_string())?;
-    let token = bot_token
-        .as_deref()
-        .and_then(|value| clean_discord_bot_token(value).ok())
-        .unwrap_or_else(|| state.bot_token.clone());
+    let token = clean_discord_bot_token(&state.bot_token)?;
     let header = discord_capture_header(
         normalized_media_kind(payload.media_kind.as_deref()),
         payload.captured_at_unix,

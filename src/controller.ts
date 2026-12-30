@@ -477,10 +477,7 @@ export const useController = (onStartup: (on:boolean)=>void) => {
   // --- Services ---
   const refreshGoogleDrive = useCallback(async () => {
     try {
-      const status = await invoke<GoogleDriveStatus>('google_drive_status', {
-        clientId: settingsRef.current.googleDriveClientId.trim() || null,
-        clientSecret: settingsRef.current.googleDriveClientSecret.trim() || null,
-      });
+      const status = await invoke<GoogleDriveStatus>('google_drive_status');
       setGoogleDrive(status);
       // Fill in the client ID stored by the backend when the settings field is empty.
       if (status.clientId && !settingsRef.current.googleDriveClientId.trim()) {
@@ -495,11 +492,11 @@ export const useController = (onStartup: (on:boolean)=>void) => {
   }, []);
   useEffect(() => {
     void refreshGoogleDrive();
-  }, [refreshGoogleDrive, settings.googleDriveClientId, settings.googleDriveClientSecret]);
+  }, [refreshGoogleDrive]);
 
   const refreshDiscord = useCallback(async () => {
     try {
-      const status = await invoke<DiscordStatus>('discord_status', { botToken: settingsRef.current.discordBotToken.trim() || null });
+      const status = await invoke<DiscordStatus>('discord_status');
       setDiscord(status);
       return status;
     } catch {
@@ -510,7 +507,7 @@ export const useController = (onStartup: (on:boolean)=>void) => {
   }, []);
   useEffect(() => {
     void refreshDiscord();
-  }, [refreshDiscord, settings.discordBotToken]);
+  }, [refreshDiscord]);
 
   const serviceReady = useCallback((destination: Destination): boolean => {
     if (destination === 'local') return true;
@@ -521,10 +518,10 @@ export const useController = (onStartup: (on:boolean)=>void) => {
 
   // Incremented on every link or pairing attempt. Results from a superseded or cancelled attempt are ignored.
   const driveAttempt = useRef(0);
-  const linkGoogleDrive = useCallback(async (): Promise<boolean> => {
+  const linkGoogleDrive = useCallback(async (secret: string): Promise<boolean> => {
     if (busyRef.current && busyRef.current !== 'drive-link') return false;
     const clientId = settingsRef.current.googleDriveClientId.trim();
-    const clientSecret = settingsRef.current.googleDriveClientSecret.trim();
+    const clientSecret = secret.trim();
     const refuse = (key: MessageKey) => {
       notify('warn', say(key));
       return false;
@@ -568,9 +565,9 @@ export const useController = (onStartup: (on:boolean)=>void) => {
   }, [notify, refreshGoogleDrive, say, serviceName]);
 
   const discordAttempt = useRef(0);
-  const pairDiscord = useCallback(async (): Promise<boolean> => {
+  const pairDiscord = useCallback(async (secret: string): Promise<boolean> => {
     if (busyRef.current && busyRef.current !== 'discord-pair') return false;
-    const botToken = settingsRef.current.discordBotToken.trim();
+    const botToken = secret.trim();
     if (!botToken) {
       notify('warn', say('discord.err.noToken'));
       return false;
@@ -808,7 +805,6 @@ export const useController = (onStartup: (on:boolean)=>void) => {
   const uploadToDiscord = useCallback(async (capture: PendingUpload, pngBase64: string | undefined, ocrPending: boolean): Promise<Partial<CaptureMeta>> => {
     const source = await readUploadSource(capture, pngBase64);
     const result = await invoke<DiscordSendResult>('discord_send_capture', {
-      botToken: settingsRef.current.discordBotToken.trim() || null,
       payload: {
         filename: captureSourceName(capture),
         mediaKind: capture.mediaKind,
@@ -849,7 +845,6 @@ export const useController = (onStartup: (on:boolean)=>void) => {
       if (capture.discordMessageId && capture.discordChannelId) {
         // Edit the message even when there is no text, to replace its "reading text" placeholder.
         await invoke('discord_update_capture_ocr', {
-          botToken: settingsRef.current.discordBotToken.trim() || null,
           payload: {
             messageId: capture.discordMessageId,
             channelId: capture.discordChannelId,
