@@ -18,6 +18,8 @@ Dans la 1.21.1 en préparation, utilise l’adresse HTTPS finale de ton API Dend
 
 La version 1.21.1 en préparation utilise [FFmpeg 9.1 et ses sources](https://github.com/Valeence/Dendro-Capture/releases/tag/ffmpeg-9.1-win64-1) pour les traitements vidéo locaux.
 
+La reconnaissance de texte reste locale. La 1.21.1 décode chaque capture PNG ou JPEG puis envoie au moteur OCR une nouvelle image PNG. Si la lecture échoue, l’original reste intact et la reconnaissance s’arrête pour cette capture.
+
 ## Développer
 
 Les vues React et le montage se trouvent dans `src/`. Le dossier `native/` contient la capture, les enregistrements, la médiathèque et les intégrations de partage. Les commandes Tauri sont enregistrées par `commands.rs`. L’OCR et FFmpeg sont assemblés dans ce module à la compilation.
