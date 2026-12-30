@@ -1,0 +1,382 @@
+/* Video editor (views/VideoEditor.tsx). It reuses the annotation editor's
+   overlay and toolbar (editor.css), with the video in the middle and the
+   timeline below it. */
+
+/* --- Toolbar controls --- */
+.dc-ve__context {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  animation: dc-rise 0.4s var(--out) both;
+}
+.dc-ve__label {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.dc-ve__swatches {
+  display: inline-flex;
+  gap: 6px;
+}
+.dc-ve__swatches button {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition:
+    transform 0.4s var(--spring),
+    box-shadow 0.2s var(--snap);
+}
+.dc-ve__swatches button:hover {
+  transform: scale(1.12);
+}
+.dc-ve__swatches button[aria-checked="true"] {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 0 0 2px var(--bg-2),
+    0 0 0 3px var(--text);
+}
+.dc-ve__volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dc-ve__volume .dc-slider {
+  width: 96px;
+}
+.dc-ve__volume .dc-mono {
+  min-width: 40px;
+  color: var(--text-2);
+}
+.dc-ve__volume.is-off {
+  opacity: 0.45;
+}
+@media (max-width: 1240px) {
+  .dc-ve__volume .dc-slider {
+    width: 64px;
+  }
+  /* Room for the options of the text and blur tools. */
+  .dc-ve__context ~ .dc-ve__volume .dc-mono {
+    display: none;
+  }
+}
+
+/* --- Stage --- */
+.dc-ve__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #070707;
+}
+.dc-ve__video,
+.dc-ve__layer {
+  position: absolute;
+}
+.dc-ve__video {
+  object-fit: fill;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 18px 54px rgba(0, 0, 0, 0.5);
+}
+.dc-ve__layer {
+  overflow: hidden;
+  touch-action: none;
+}
+.dc-ve__stage.is-blur .dc-ve__layer,
+.dc-ve__stage.is-text .dc-ve__layer {
+  cursor: crosshair;
+}
+.dc-ve__stage.is-text .dc-ve__layer {
+  cursor: text;
+}
+.dc-ve__blur,
+.dc-ve__text {
+  position: absolute;
+  cursor: move;
+}
+.dc-ve__blur {
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.dc-ve__text {
+  padding: 0;
+  font-family: Archivo, "Segoe UI", sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: pre;
+  user-select: none;
+}
+.dc-ve__blur.is-selected,
+.dc-ve__text.is-selected {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+}
+/* Selected effect outside its time range: shown faded so it can still be found. */
+.dc-ve__blur.is-off,
+.dc-ve__text.is-off {
+  opacity: 0.35;
+}
+.dc-ve__text textarea {
+  display: block;
+  min-height: 1.15em;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: rgba(var(--accent-rgb), 0.12);
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  cursor: text;
+}
+.dc-ve__text textarea::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+.dc-ve__handle {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
+  cursor: nwse-resize;
+}
+
+.dc-ve__render {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(360px, 80%);
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: rgba(var(--bg-2-rgb), 0.94);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 30px 80px -24px rgba(0, 0, 0, 0.8);
+  transform: translate(-50%, -50%);
+  animation: dc-rise 0.5s var(--out) both;
+}
+.dc-ve__render strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+.dc-ve__renderbar {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.dc-ve__renderbar span {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.8);
+  transform-origin: left;
+  transition: transform 0.3s linear;
+}
+.dc-ve__render .dc-mono {
+  color: var(--text-2);
+}
+.dc-ve__failure {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(var(--bg-rgb), 0.9);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--danger);
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.dc-ve.is-rendering .dc-annotation-toolbar,
+.dc-ve.is-rendering .dc-ve__bottom {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* --- Timeline --- */
+.dc-ve__bottom {
+  display: grid;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.2s linear;
+}
+.dc-ve__transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dc-ve__clock {
+  min-width: 108px;
+  color: var(--text);
+}
+.dc-ve__clock em {
+  color: var(--text-3);
+  font-style: normal;
+}
+.dc-ve__hint {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dc-ve__timeline {
+  display: grid;
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.dc-ve__row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 10px;
+}
+.dc-ve__row--lane {
+  animation: dc-rise 0.4s var(--out) both;
+}
+.dc-ve__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.dc-ve__name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-ve__row.is-selected .dc-ve__name {
+  color: var(--text);
+}
+.dc-ve__track,
+.dc-ve__lane {
+  position: relative;
+  border-radius: 7px;
+  cursor: pointer;
+  touch-action: none;
+}
+.dc-ve__track {
+  height: 52px;
+  overflow: hidden;
+  background: var(--bg-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.dc-ve__lane {
+  height: 24px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.dc-ve__strip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dc-ve__shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(5, 5, 5, 0.72);
+  pointer-events: none;
+}
+/* Frame around the kept range, with a drag grip at each end. */
+.dc-ve__trim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 2px 0 var(--text),
+    inset 0 -2px 0 var(--text);
+  pointer-events: none;
+}
+.dc-ve__grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  background: var(--text);
+  cursor: ew-resize;
+  pointer-events: auto;
+  transition: background-color 0.2s var(--snap);
+}
+.dc-ve__grip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  margin: -8px 0 0 -1px;
+  border-radius: 1px;
+  background: var(--bg);
+}
+.dc-ve__grip:hover {
+  background: #fff;
+}
+.dc-ve__grip--start {
+  left: 0;
+  border-radius: 7px 0 0 7px;
+}
+.dc-ve__grip--end {
+  right: 0;
+  border-radius: 0 7px 7px 0;
+}
+.dc-ve__playhead {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.8);
+  pointer-events: none;
+}
+.dc-ve__bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  min-width: 8px;
+  border-radius: 5px;
+  background: rgba(var(--text-rgb), 0.28);
+  cursor: grab;
+  transition: background-color 0.2s var(--snap);
+}
+.dc-ve__row.is-selected .dc-ve__bar {
+  background: var(--text);
+}
+.dc-ve__bar [data-edge] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.dc-ve__bar [data-edge="start"] {
+  left: 0;
+}
+.dc-ve__bar [data-edge="end"] {
+  right: 0;
+}

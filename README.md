@@ -1,0 +1,24 @@
+# Capture · Dendro App
+
+Capture une zone ou un écran, monte tes vidéos et retrouve chaque fichier grâce à la recherche de texte.
+
+## Ajouter l’onglet
+
+Dans une édition modulaire de **Dendro App** sous Windows, ouvre **Modules**, colle le lien ci-dessous et clique sur **Ajouter**. Valide la sélection et relance l’application si elle te le propose.
+
+```text
+https://github.com/Valeence/Dendro-Capture
+```
+
+Le dépôt est privé. Pour télécharger depuis GitHub, connecte [GitHub CLI](https://cli.github.com/) avec `gh auth login` sur ce PC avec un compte qui peut lire le dépôt. Dendro vérifie la signature du fichier `dendro-capture-win-x64.dmod` qui correspond exactement au lanceur installé. Les sources Git ne sont jamais exécutées lors de l’ajout.
+
+## Développer
+
+Les vues React et le montage se trouvent dans `src/`. Le dossier `native/` contient la capture, les enregistrements, la médiathèque et les intégrations de partage. Les commandes Tauri sont enregistrées par `commands.rs`. L’OCR et FFmpeg sont assemblés dans ce module à la compilation.
+
+Le manifeste [dendro.module.json](dendro.module.json) indique l’identité, la version et les libellés de cet onglet. Le code est versionné ici. La compilation des bibliothèques et du lanceur partage les types Rust du [socle](https://github.com/Valeence/Dendro-App/tree/modules-github), avec la même chaîne de compilation et les mêmes dépendances.
+
+1. Clone la branche `modules-github` du socle et exécute `npm ci` puis `npm run modules:sync` à sa racine.
+2. Dans `extensions/capture`, crée une branche de travail. Ce répertoire est un dépôt Git distinct.
+3. Depuis la racine du socle, exécute `npm run build:unsigned` sous Windows x64, puis essaie le module dans `artifacts/development/DendroApp.exe`.
+4. Pour une nouvelle édition, publie le commit de ce module et actualise son entrée dans `modules/sources.lock.json` du socle. Suis le [guide des modules](https://github.com/Valeence/Dendro-App/blob/modules-github/docs/Modules.md) pour les tests et la publication des paquets compatibles.

@@ -1,0 +1,421 @@
+/* First-run setup. The cube stage on the left changes form at each step, and
+   the panel on the right asks one question at a time. */
+
+/* --- Layout --- */
+.dc-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.dc-setup__stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+}
+.dc-setup__stage .dc-cubes {
+  position: absolute;
+  inset: 0;
+}
+.dc-setup__fig {
+  position: absolute;
+  left: var(--pad);
+  bottom: 18px;
+  color: var(--text-3);
+}
+.dc-setup__fig span {
+  margin-left: 8px;
+  color: var(--text-2);
+}
+.dc-setup__panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  padding: 20px 36px 18px;
+}
+.dc-setup.is-revealed .dc-setup__panel {
+  animation: dc-reveal 1s var(--out) 0.18s both;
+}
+.dc-setup.is-revealed .dc-setup__fig {
+  animation: dc-reveal 1s var(--out) 0.5s both;
+}
+
+/* --- Step rail --- */
+/* One segment per step. The current step is drawn in the accent colour. */
+.dc-rail {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+  gap: 6px;
+}
+.dc-rail button {
+  display: block;
+  width: 100%;
+  padding: 8px 0 2px;
+  border-radius: 4px;
+}
+.dc-rail button::before {
+  content: "";
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.dc-rail__fill {
+  display: block;
+  height: 2px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--text-2);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 0.55s var(--out),
+    background-color 0.3s linear;
+}
+.dc-rail .is-done .dc-rail__fill {
+  transform: scaleX(1);
+}
+.dc-rail .is-current .dc-rail__fill {
+  transform: scaleX(1);
+  background: var(--accent);
+}
+.dc-rail__name {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.2s linear;
+}
+.dc-rail .is-done .dc-rail__name {
+  color: var(--text-2);
+}
+.dc-rail .is-current .dc-rail__name {
+  color: var(--text);
+}
+
+/* --- Steps --- */
+/* All steps share one grid cell. The active step slides in from the right and
+   earlier steps move out to the left. */
+.dc-setup__steps {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  padding-top: 28px;
+  overflow: clip;
+}
+.dc-setupstep {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(32px);
+  transition:
+    opacity 0.18s linear,
+    transform 0.4s var(--out),
+    visibility 0s linear 0.4s;
+}
+.dc-setupstep.is-before {
+  transform: translateX(-32px);
+}
+.dc-setupstep.is-active {
+  opacity: 1;
+  visibility: inherit;
+  transform: none;
+  transition:
+    opacity 0.32s linear 0.1s,
+    transform 0.7s var(--spring) 0.05s,
+    visibility 0s;
+}
+.dc-setupstep > * {
+  max-width: 100%;
+}
+.dc-setup__title {
+  margin-bottom: 10px;
+  font-size: clamp(26px, 3.5vw, 40px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.dc-setup__title--pair .dc-line + .dc-line {
+  color: var(--text-3);
+}
+.dc-setupstep .dc-line > span {
+  transform: translateY(105%);
+  transition: transform 0.5s var(--in-out);
+}
+.dc-setupstep.is-active .dc-line > span {
+  transform: none;
+  transition: transform 0.9s var(--out) calc(0.14s + var(--i) * 0.07s);
+}
+.dc-setup__lead {
+  max-width: 46ch;
+  margin-bottom: 22px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-wrap: pretty;
+}
+.dc-setup__title--pair {
+  margin-bottom: 26px;
+}
+
+/* --- Choices --- */
+.dc-choices {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.dc-choices--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dc-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  opacity: 0;
+  translate: 0 10px;
+  transition:
+    box-shadow 0.25s var(--snap),
+    background-color 0.25s var(--snap),
+    transform 0.5s var(--spring),
+    opacity 0.2s linear,
+    translate 0.3s var(--out);
+}
+.dc-setupstep.is-active .dc-choice {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    box-shadow 0.25s var(--snap),
+    background-color 0.25s var(--snap),
+    transform 0.5s var(--spring),
+    opacity 0.4s linear calc(0.22s + var(--i) * 0.07s),
+    translate 0.8s var(--out) calc(0.22s + var(--i) * 0.07s);
+}
+.dc-choices--two .dc-choice {
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 136px;
+  padding: 18px;
+}
+.dc-choice:hover {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(var(--text-rgb), 0.5);
+}
+.dc-choice:active {
+  transform: scale(0.98);
+  transition-duration: 0.12s;
+}
+.dc-choice.is-selected {
+  box-shadow: inset 0 0 0 1px rgba(var(--text-rgb), 0.5);
+}
+.dc-choice__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  transition:
+    background-color 0.25s var(--snap),
+    color 0.25s var(--snap),
+    transform 0.5s var(--spring);
+}
+.dc-choice:hover .dc-choice__icon {
+  background: var(--text);
+  color: var(--bg);
+  transform: scale(1.06);
+}
+.dc-choice__icon:has(.dc-flag) {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none !important;
+}
+/* Flags stay greyscale until hovered, focused or selected. */
+.dc-choice .dc-flag {
+  width: 48px;
+  height: 32px;
+  filter: grayscale(1) brightness(0.85);
+  transition: filter 0.45s var(--out);
+}
+.dc-choice:hover .dc-flag,
+.dc-choice:focus-visible .dc-flag,
+.dc-choice.is-selected .dc-flag {
+  filter: none;
+}
+.dc-choice__copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.dc-choices--two .dc-choice__copy {
+  margin-top: auto;
+}
+.dc-choice__copy strong {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.dc-choice__copy small {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* Lit cube in the corner of the selected option. */
+.dc-choice__cube {
+  top: 14px;
+  right: 14px;
+  scale: 0;
+  transition:
+    scale 0.25s var(--snap),
+    rotate 0.55s var(--spring);
+}
+.dc-choice.is-selected .dc-choice__cube {
+  scale: 1;
+  rotate: 90deg;
+  transition:
+    scale 0.45s var(--spring),
+    rotate 0.55s var(--spring);
+}
+
+/* --- Folder, shortcuts and summary steps --- */
+.dc-setupstep .dc-folderbox {
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+}
+.dc-setupstep .dc-folderbox span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dc-setupstep .dc-folderbox small {
+  color: var(--text-3);
+}
+.dc-setup__scroll {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  margin-right: -14px;
+  padding-right: 14px;
+  padding-bottom: 8px;
+}
+.dc-shortlist {
+  width: 100%;
+}
+.dc-shortlist li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s linear,
+    translate 0.3s var(--out);
+}
+.dc-shortlist li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.dc-setupstep.is-active .dc-shortlist li {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.4s linear calc(0.24s + var(--i) * 0.06s),
+    translate 0.8s var(--out) calc(0.24s + var(--i) * 0.06s);
+}
+.dc-shortlist .dc-mono {
+  color: var(--text-3);
+}
+.dc-setup__dest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.dc-setup__dest strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.dc-setup__dest code {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --- Navigation --- */
+.dc-setup__nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 55px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.dc-backbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: -10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  transition:
+    color 0.2s var(--snap),
+    background-color 0.2s var(--snap);
+}
+.dc-backbtn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-3);
+}
+.dc-backbtn:disabled {
+  opacity: 0.4;
+}
+.dc-setup__status {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* --- Shortcut fields in the list --- */
+.dc-shortlist .dc-shortcut {
+  min-width: 0;
+  height: 32px;
+  box-shadow: none;
+}
+.dc-shortlist .dc-shortcut:hover {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.dc-shortlist .dc-shortcut.is-recording {
+  min-width: 200px;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 14px -2px rgba(var(--accent-rgb), 0.6);
+}

@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "capture",
+  "repository": "Valeence/Dendro-Capture",
+  "version": "1.0.0",
+  "engine": "webview",
+  "fr": {
+    "title": "Capture",
+    "tag": "Images, vidéos et GIF",
+    "body": "Capture une zone ou un écran, monte tes vidéos et retrouve chaque fichier grâce à la recherche de texte."
+  },
+  "en": {
+    "title": "Capture",
+    "tag": "Images, videos and GIFs",
+    "body": "Capture a region or screen, edit recordings and search the words in any image."
+  },
+  "tray": [
+    "capture",
+    "capture-area",
+    "capture-fullscreen",
+    "record-area",
+    "record-fullscreen"
+  ]
+}
