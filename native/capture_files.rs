@@ -10,7 +10,6 @@ use std::{
     path::{Path, PathBuf},
 };
 use tauri::AppHandle;
-#[cfg(not(test))]
 use tauri::Manager;
 
 use crate::library::validated_capture_source_path;
@@ -126,15 +125,11 @@ pub(crate) fn safe_local_media_filename(filename: &str, media_kind: &str) -> Str
 
 /// The app data folder, created if missing.
 pub(crate) fn app_data_root(app: &AppHandle) -> Result<PathBuf, String> {
-    #[cfg(not(test))]
-    let root = app.path().app_data_dir().map_err(err)?;
-    #[cfg(test)]
-    let root = crate::desktop::state(app)
-        .store
-        .lock()
-        .unwrap()
-        .base
-        .join("test-data");
+    let root = if crate::isolated() {
+        crate::desktop::state(app).store.lock().unwrap().base.join("test-data")
+    } else {
+        app.path().app_data_dir().map_err(err)?
+    };
     fs::create_dir_all(&root).map_err(err)?;
     Ok(root)
 }

@@ -261,12 +261,13 @@ pub(crate) struct LibraryPaths {
 impl LibraryPaths {
     pub(crate) fn of(app: &AppHandle) -> Result<Self, String> {
         let app_data = app_data_root(app)?;
-        #[cfg(test)]
-        let default_dir = app_data.join("pictures-test");
-        #[cfg(not(test))]
-        let default_dir = match app.path().picture_dir() {
-            Ok(pictures) => pictures.join(LIBRARY_FOLDER_NAME),
-            Err(_) => app_data.join("captures"),
+        let default_dir = if crate::isolated() {
+            app_data.join("pictures-test")
+        } else {
+            match app.path().picture_dir() {
+                Ok(pictures) => pictures.join(LIBRARY_FOLDER_NAME),
+                Err(_) => app_data.join("captures"),
+            }
         };
         Ok(Self {
             app_data,
